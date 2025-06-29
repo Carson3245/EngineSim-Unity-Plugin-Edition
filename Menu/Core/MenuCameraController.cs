@@ -13,15 +13,19 @@ public class MenuCameraController : MonoBehaviour
 
     private Coroutine currentMoveRoutine;
 
+
     #region Unity Callbacks
     private void Awake()
+
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
     }
+
 #endregion
 
     #region Movement
+
     // Move para qualquer Transform com velocidade
     public void MoveTo(Transform target, float speed)
     {
@@ -51,7 +55,9 @@ public class MenuCameraController : MonoBehaviour
             MoveTo(defaultReturnTarget, defaultSpeed);
     }
 
+
     #endregion
+
 
     private IEnumerator MoveToRoutine(Vector3 targetPos, Quaternion targetRot, float speed)
     {
@@ -72,5 +78,7 @@ public class MenuCameraController : MonoBehaviour
         cam.rotation = targetRot;
         currentMoveRoutine = null;
     }
+
+
 
 }

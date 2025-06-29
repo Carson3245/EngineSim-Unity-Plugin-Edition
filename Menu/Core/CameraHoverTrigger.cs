@@ -14,7 +14,9 @@ public class CameraHoverTrigger : MonoBehaviour,
     private Coroutine returnRoutine;
     private static CameraHoverTrigger activeHover;
 
+
     #region Pointer Events
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (hasClicked || MenuCameraController.Instance == null || cameraTargetPosition == null)
@@ -71,5 +73,6 @@ public class CameraHoverTrigger : MonoBehaviour,
             returnRoutine = null;
         }
     }
+
     #endregion
 }

@@ -20,6 +20,7 @@ public static class MenuNavigatorExtensions
                 return origin + Vector2.down * size.y;
             default:
                 return origin;
+
         }
     }
 }

@@ -3,8 +3,10 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.InputSystem;
 
+
 // Renamed to match file name for Unity script reference
 public class PanelSlideTransition : MonoBehaviour
+
 {
     [SerializeField] private RectTransform currentPanel;
     [SerializeField] private RectTransform nextPanel;
@@ -22,14 +24,18 @@ public class PanelSlideTransition : MonoBehaviour
 
     public enum SlideDirection { Left, Right, Up, Down }
 
+
     #region Unity Callbacks
     private void Start()
+
     {
         if (nextPanel != null)
             nextPanel.gameObject.SetActive(false);
     }
 
+
     private void Update()
+
     {
         if (!hasStarted && Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)
         {
@@ -37,14 +43,18 @@ public class PanelSlideTransition : MonoBehaviour
             StartSlideTransition();
         }
     }
+
     #endregion
+
 
     public void StartSlideTransition()
     {
         StartCoroutine(SlidePanels());
     }
 
+
     #region Slide Logic
+
     private IEnumerator SlidePanels()
     {
         if (audioSource != null && beepClip != null)
@@ -85,8 +95,16 @@ public class PanelSlideTransition : MonoBehaviour
 
     private Vector2 GetOffset(Vector2 origin, SlideDirection dir, Vector2 size)
     {
-        // Delegate to shared helper for consistency
-        return MenuNavigatorExtensions.GetOffset(origin, (PanelSlideTransition.SlideDirection)dir, size);
+
+        switch (dir)
+        {
+            case SlideDirection.Left: return origin + Vector2.left * size.x;
+            case SlideDirection.Right: return origin + Vector2.right * size.x;
+            case SlideDirection.Up: return origin + Vector2.up * size.y;
+            case SlideDirection.Down: return origin + Vector2.down * size.y;
+            default: return origin;
+        }
+
     }
 
     private IEnumerator TypeText(TMP_Text textComponent, string fullText, float delay)
@@ -100,5 +118,6 @@ public class PanelSlideTransition : MonoBehaviour
             yield return new WaitForSeconds(delay);
         }
     }
+
     #endregion
 }

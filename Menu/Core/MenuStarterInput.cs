@@ -16,5 +16,7 @@ public class MenuStarterInput : MonoBehaviour
             navigator.GoToPanel(targetPanelIndex);
         }
     }
+
     #endregion
+
 }

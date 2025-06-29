@@ -22,21 +22,27 @@ public class MenuNavigator : MonoBehaviour
     private bool inTransition = false;
     private Stack<int> history = new Stack<int>();
 
+
     #region Unity Callbacks
     private void Start()
+
     {
         for (int i = 1; i < panels.Length; i++)
             panels[i]?.panel.gameObject.SetActive(false);
     }
 
+
     private void Update()
+
     {
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && history.Count > 0)
             GoToPanel(history.Pop(), remember: false);
     }
+
     #endregion
 
     #region Navigation
+
     public void GoToPanel(int newIndex, bool remember = true)
     {
         if (inTransition || newIndex == currentIndex || newIndex < 0 || newIndex >= panels.Length)
@@ -109,5 +115,7 @@ public class MenuNavigator : MonoBehaviour
             yield return new WaitForSeconds(typingDelay);
         }
     }
+
     #endregion
+
 }

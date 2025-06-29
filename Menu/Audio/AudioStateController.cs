@@ -8,6 +8,7 @@ public class AudioStateController : MonoBehaviour
     [SerializeField] private float transitionTime = 1f;
 
     #region Unity Callbacks
+
     private void Start()
     {
         if (muffled != null)
@@ -16,6 +17,7 @@ public class AudioStateController : MonoBehaviour
 #endregion
 
     #region Mixer Controls
+
     public void PlayClean()
     {
         if (clean != null)
@@ -27,5 +29,6 @@ public class AudioStateController : MonoBehaviour
         if (muffled != null)
             muffled.TransitionTo(0f);
     }
+
     #endregion
 }

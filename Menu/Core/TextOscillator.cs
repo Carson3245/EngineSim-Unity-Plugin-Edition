@@ -16,8 +16,10 @@ public class TextOscillator : MonoBehaviour, IPointerEnterHandler
     private bool cursorVisible = true;
     private Coroutine blinkRoutine;
 
+
     #region Unity Callbacks
     private void Awake()
+
     {
         // Salva o texto original de cada opo
         baseTexts = new string[optionTexts.Length];
@@ -25,21 +27,27 @@ public class TextOscillator : MonoBehaviour, IPointerEnterHandler
             baseTexts[i] = optionTexts[i].text;
     }
 
+
     private void OnEnable()
+
     {
         // Inicia piscador
         blinkRoutine = StartCoroutine(BlinkCursor());
         UpdateDisplay();
     }
 
+
     private void OnDisable()
+
     {
         if (blinkRoutine != null)
             StopCoroutine(blinkRoutine);
     }
+
     #endregion
 
     #region Input
+
     /// <summary>
     /// Chamado pelo Event Trigger (Pointer Enter) de cada opo.
     /// </summary>
@@ -61,9 +69,11 @@ public class TextOscillator : MonoBehaviour, IPointerEnterHandler
             }
         }
     }
+
     #endregion
 
     #region Cursor Logic
+
     private IEnumerator BlinkCursor()
     {
         while (true)
@@ -90,5 +100,7 @@ public class TextOscillator : MonoBehaviour, IPointerEnterHandler
             optionTexts[i].text = prefix + txt;
         }
     }
+
     #endregion
+
 }

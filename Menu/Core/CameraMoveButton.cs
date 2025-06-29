@@ -15,4 +15,5 @@ public class CameraMoveButton : MonoBehaviour
             MenuCameraController.Instance.MoveTo(targetPosition, speed);
     }
     #endregion
+
 }

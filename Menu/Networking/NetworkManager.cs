@@ -5,8 +5,10 @@ using Photon.Pun;
 using Photon.Realtime;
 using TMPro;
 
+
 public class NetworkManager : MonoBehaviourPunCallbacks
 {
+
     [Header("Referências de UI")]
     [SerializeField] private TMP_Text statusText;              // Texto de status da conexão
     [SerializeField] private TMP_InputField roomInputField;    // Campo onde o jogador digita o nome da sala
@@ -17,9 +19,11 @@ public class NetworkManager : MonoBehaviourPunCallbacks
     [SerializeField] private string lobbySceneName = "Lobby";  // Nome da cena do lobby
     [SerializeField] private string menuSceneName = "MainMenu"; // Cena inicial
 
+
     #region Unity Callbacks
     private void Start()
     {
+
         // Define o nome do jogador, se houver campo
         if (playerNameField != null && !string.IsNullOrEmpty(playerNameField.text))
             PhotonNetwork.NickName = playerNameField.text;
@@ -32,9 +36,11 @@ public class NetworkManager : MonoBehaviourPunCallbacks
             statusText.text = "Conectando ao servidor...";
             PhotonNetwork.AutomaticallySyncScene = true;
             PhotonNetwork.ConnectUsingSettings();
+
         }
     }
     #endregion
+
 
     #region BOTÕES — Métodos públicos para UI
     public void SetPlayerName(string name)

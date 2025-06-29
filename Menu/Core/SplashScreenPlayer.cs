@@ -7,7 +7,9 @@ public class SplashScreenPlayer : MonoBehaviour
     [SerializeField] private VideoPlayer videoPlayer;
     [SerializeField] private string cenaProxima = "testmap"; // Troque pelo nome da sua cena
 
+
     #region Unity Callbacks
+
     private void Start()
     {
         // Comea a reproduzir o vdeo
@@ -20,5 +22,7 @@ public class SplashScreenPlayer : MonoBehaviour
         // Quando terminar, vai pra prxima cena
         SceneManager.LoadScene(cenaProxima);
     }
+
     #endregion
+
 }

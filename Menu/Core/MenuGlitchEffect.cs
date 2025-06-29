@@ -30,7 +30,9 @@ public class MenuGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerExi
     private CanvasGroup canvasGroup;
     private bool isHovered = false;
 
+
     #region Unity Callbacks
+
     private void Start()
     {
         if (targetTransform == null)
@@ -62,9 +64,11 @@ public class MenuGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerExi
         targetText.color = Color.Lerp(originalColor, flashColor, lerp);
         canvasGroup.alpha = Mathf.Lerp(alphaFlashMin, alphaFlashMax, lerp);
     }
+
     #endregion
 
     #region Pointer Events
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!enableGlitch)
@@ -86,5 +90,7 @@ public class MenuGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerExi
         targetText.color = originalColor;
         canvasGroup.alpha = 1f;
     }
+
     #endregion
+
 }
