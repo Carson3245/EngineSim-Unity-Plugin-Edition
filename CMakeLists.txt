@@ -301,6 +301,49 @@ target_include_directories(engine-sim-app
 
 add_subdirectory(dependencies)
 
+# --------------------------------------------------------
+# Runtime DLL copy (Windows)
+# Copies vcpkg runtime DLLs and optional DirectX redist DLLs
+if (WIN32)
+    if (DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        set(_vcpkg_bin "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
+    endif ()
+
+    set(ENGINE_SIM_DX_REDIST_DIR "" CACHE PATH "Optional path containing D3DX/D3DCompiler/XInput DLLs")
+
+    add_custom_command(TARGET engine-sim-app POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E echo "Copying runtime DLLs to $<TARGET_FILE_DIR:engine-sim-app>"
+    )
+
+    if (DEFINED _vcpkg_bin)
+        foreach(_dll SDL2.dll SDL2_image.dll boost_filesystem-vc142-mt-x64-1_90.dll)
+            set(_src "${_vcpkg_bin}/${_dll}")
+            if (EXISTS "${_src}")
+                add_custom_command(TARGET engine-sim-app POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_src}"
+                        "$<TARGET_FILE_DIR:engine-sim-app>"
+                    COMMAND_EXPAND_LISTS
+                )
+            endif ()
+        endforeach()
+    endif ()
+
+    if (ENGINE_SIM_DX_REDIST_DIR)
+        foreach(_dll d3dx10_43.dll d3dx11_43.dll d3dx9_43.dll d3dcompiler_43.dll xinput1_3.dll)
+            set(_src "${ENGINE_SIM_DX_REDIST_DIR}/${_dll}")
+            if (EXISTS "${_src}")
+                add_custom_command(TARGET engine-sim-app POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_src}"
+                        "$<TARGET_FILE_DIR:engine-sim-app>"
+                    COMMAND_EXPAND_LISTS
+                )
+            endif ()
+        endforeach()
+    endif ()
+endif ()
+
 # GTEST
 
 enable_testing()

@@ -1,0 +1,25 @@
+=== EngineSim start ===
+[2026-01-08 12:58:42] Build: 0.1.12a
+[2026-01-08 12:58:42] Args: .\build\Release\engine-sim-app.exe
+[2026-01-08 12:58:42] Checkpoint: main: initialize
+[2026-01-08 12:58:42] Checkpoint: init(api): begin
+[2026-01-08 12:58:42] Initialize(void*, api): begin
+[2026-01-08 12:58:42] Initialize(): headless forced (UI disabled)
+[2026-01-08 12:58:42] Initialize(): modulePath=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release
+[2026-01-08 12:58:42] Initialize(): confPath=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release\delta.conf
+[2026-01-08 12:58:42] Initialize(): enginePath (fallback)=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release\../../dependencies/submodules/delta-studio/engines/basic
+[2026-01-08 12:58:42] Initialize(): assetPath (fallback)=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release\../../assets
+[2026-01-08 12:58:42] Initialize(): assetsBase=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release\../../assets/assets
+[2026-01-08 12:58:42] Initialize(): assets.dia exists=true
+[2026-01-08 12:58:42] Initialize(): assets.ysce exists=true
+[2026-01-08 12:58:42] Checkpoint: init(api): set console font dir
+[2026-01-08 12:58:42] Initialize(): shaderPath=C:\Users\Philipe F\Desktop\Cops Vs Crooks\Cops Vs Crooks\external\engine-sim\build\Release\../../dependencies/submodules/delta-studio/engines/basic/shaders/
+[2026-01-08 12:58:42] Initialize(): windowTitle=Engine Sim | AngeTheGreat | v0.1.12a
+[2026-01-08 12:58:42] Checkpoint: init(api): CreateGameWindow
+[2026-01-08 12:58:42] Initialize(): headless mode - window hidden
+[2026-01-08 12:58:42] Initialize(): headless - skipping render target/shader/buffer setup
+[2026-01-08 12:58:42] Checkpoint: init(api): initialize()
+[2026-01-08 12:58:42] Checkpoint: init(): begin
+[2026-01-08 12:58:42] Initialize(): begin
+[2026-01-08 12:58:42] Checkpoint: init(): begin
+[2026-01-08 12:58:42] CRASH: code=0xC0000005 addr=0x00007FF7F107F876
