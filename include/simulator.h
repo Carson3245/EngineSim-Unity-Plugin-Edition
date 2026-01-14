@@ -59,6 +59,10 @@ public:
 
     double getTimestep() const { return 1.0 / m_simulationFrequency; }
 
+    void setAudioSampleRate(int sampleRate);
+    int getAudioSampleRate() const { return m_audioSampleRate; }
+    void reinitializeSynthesizer();
+
     void setTargetSynthesizerLatency(double latency) { m_targetSynthesizerLatency = latency; }
     double getTargetSynthesizerLatency() const { return m_targetSynthesizerLatency; }
     double getSynthesizerInputLatency() const { return m_synthesizer.getLatency(); }
@@ -68,6 +72,9 @@ public:
     double getSimulationSpeed() const { return m_simulationSpeed; }
     int getCurrentIteration() const { return m_currentIteration; }
     double getAverageProcessingTime() const { return m_physicsProcessingTime; }
+
+    void setUseAdaptiveSteps(bool enable) { m_useAdaptiveSteps = enable; }
+    bool getUseAdaptiveSteps() const { return m_useAdaptiveSteps; }
 
     int simulationSteps() const { return m_steps; }
 
@@ -107,6 +114,8 @@ private:
     double m_physicsProcessingTime;
 
     int m_simulationFrequency;
+    int m_audioSampleRate;
+    bool m_useAdaptiveSteps;
 
     double m_targetSynthesizerLatency;
     double m_simulationSpeed;

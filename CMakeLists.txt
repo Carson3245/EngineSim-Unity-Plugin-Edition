@@ -191,6 +191,26 @@ if (PIRANHA_ENABLED)
         piranha)
 endif (PIRANHA_ENABLED)
 
+add_library(engine-sim-plugin SHARED
+    src/engine_sim_plugin.cpp)
+
+target_include_directories(engine-sim-plugin
+    PRIVATE
+        include
+        scripting/include
+        dependencies/submodules)
+
+target_link_libraries(engine-sim-plugin
+    engine-sim)
+
+if (PIRANHA_ENABLED)
+    target_link_libraries(engine-sim-plugin
+        engine-sim-script-interpreter)
+endif (PIRANHA_ENABLED)
+
+set_target_properties(engine-sim-plugin PROPERTIES
+    OUTPUT_NAME "engine-sim-plugin")
+
 if (DISCORD_ENABLED)
     add_library(discord STATIC
         # Source files

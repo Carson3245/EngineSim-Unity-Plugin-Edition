@@ -409,5 +409,13 @@ void PistonEngineSimulator::writeToSynthesizer() {
             * (1 / (exhaustLength * exhaustLength));
     }
 
+    // Forçar renderização: adicionar sinal mínimo de idle (ruído de fundo)
+    // Garante que o sintetizador sempre tem algo para renderizar
+    for (int i = 0; i < exhaustSystemCount; ++i) {
+        if (std::abs(m_exhaustFlowStagingBuffer[i]) < 0.01) {
+            m_exhaustFlowStagingBuffer[i] = 0.01; // Sinal mínimo de idle
+        }
+    }
+
     synthesizer().writeInput(m_exhaustFlowStagingBuffer);
 }

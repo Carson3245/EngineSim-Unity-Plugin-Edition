@@ -5,6 +5,7 @@
 
 #include <cassert>
 #include <cmath>
+#include <iostream>
 
 #undef min
 #undef max
@@ -65,6 +66,7 @@ void Synthesizer::initialize(const Parameters &p) {
         m_filters[i].inputDcFilter.setCutoffFrequency(10.0);
         m_filters[i].inputDcFilter.m_dt = 1 / m_audioSampleRate;
 
+        // Restaurado: jitterFilter básico para estabilidade
         m_filters[i].jitterFilter.initialize(
             10,
             m_audioParameters.inputSampleNoiseFrequencyCutoff,
@@ -112,6 +114,11 @@ void Synthesizer::startAudioRenderingThread() {
 void Synthesizer::endAudioRenderingThread() {
     if (m_thread != nullptr) {
         m_run = false;
+        {
+            std::lock_guard<std::mutex> lk(m_lock0);
+            m_processed = true;
+        }
+        m_cv0.notify_all();
         endInputBlock();
 
         m_thread->join();
@@ -141,7 +148,8 @@ void Synthesizer::destroy() {
 int Synthesizer::readAudioOutput(int samples, int16_t *buffer) {
     std::lock_guard<std::mutex> lock(m_lock0);
 
-    const int newDataLength = m_audioBuffer.size();
+    int newDataLength = m_audioBuffer.size();
+    
     if (newDataLength >= samples) {
         m_audioBuffer.readAndRemove(samples, buffer);
     }
@@ -153,15 +161,13 @@ int Synthesizer::readAudioOutput(int samples, int16_t *buffer) {
             sizeof(int16_t) * ((size_t)samples - newDataLength));
     }
     
-    const int samplesConsumed = std::min(samples, newDataLength);
-
-    return samplesConsumed;
+    return samples;
 }
 
 void Synthesizer::waitProcessed() {
     {
         std::unique_lock<std::mutex> lk(m_lock0);
-        m_cv0.wait(lk, [this] { return m_processed; });
+        m_cv0.wait(lk, [this] { return m_processed || !m_run; });
     }
 }
 
@@ -222,24 +228,27 @@ void Synthesizer::audioRenderingThread() {
 void Synthesizer::renderAudio() {
     std::unique_lock<std::mutex> lk0(m_lock0);
 
-    m_cv0.wait(lk0, [this] {
+    const int targetFill = std::min(m_audioBufferSize, 8192);
+
+    m_cv0.wait(lk0, [this, targetFill] {
         const bool inputAvailable =
             m_inputChannels[0].data.size() > 0
-            && m_audioBuffer.size() < 2000;
+            && m_audioBuffer.size() < targetFill;
         return !m_run || (inputAvailable && !m_processed);
     });
 
     const int n = std::min(
-        std::max(0, 2000 - (int)m_audioBuffer.size()),
+        std::max(0, targetFill - (int)m_audioBuffer.size()),
         (int)m_inputChannels[0].data.size());
+
+    // Log rendering info
+    std::cout << "[Synthesizer] Rendering " << n << " samples, audio buffer size: " << m_audioBuffer.size() << ", input buffer size: " << m_inputChannels[0].data.size() << std::endl;
 
     for (int i = 0; i < m_inputChannelCount; ++i) {
         m_inputChannels[i].data.read(n, m_inputChannels[i].transferBuffer);
     }
     
     m_inputSamplesRead = n;
-    m_processed = true;
-
     lk0.unlock();
 
     for (int i = 0; i < m_inputChannelCount; ++i) {
@@ -252,7 +261,60 @@ void Synthesizer::renderAudio() {
         m_audioBuffer.write(renderAudio(i));
     }
 
+    {
+        std::lock_guard<std::mutex> lk1(m_lock0);
+        m_processed = true;
+    }
     m_cv0.notify_one();
+}
+
+bool Synthesizer::renderAudioIfReady() {
+    std::unique_lock<std::mutex> lk0(m_lock0);
+
+    if (m_inputChannelCount == 0) return false;
+
+    const int targetFill = std::min(m_audioBufferSize, 8192);
+    const bool bufferNeedsFilling = m_audioBuffer.size() < targetFill;
+    
+    if (!bufferNeedsFilling || m_processed) {
+        return false;
+    }
+
+    int n = std::min(
+        std::max(0, targetFill - (int)m_audioBuffer.size()),
+        (int)m_inputChannels[0].data.size());
+    
+    if (n <= 0) {
+        n = std::min(2048, std::max(1, targetFill - (int)m_audioBuffer.size()));
+    }
+
+    for (int i = 0; i < m_inputChannelCount; ++i) {
+        if ((int)m_inputChannels[i].data.size() >= n) {
+            m_inputChannels[i].data.read(n, m_inputChannels[i].transferBuffer);
+        } else {
+            std::fill(m_inputChannels[i].transferBuffer, m_inputChannels[i].transferBuffer + n, 0.0);
+        }
+    }
+
+    m_inputSamplesRead = n;
+    lk0.unlock();
+
+    for (int i = 0; i < m_inputChannelCount; ++i) {
+        m_filters[i].airNoiseLowPass.setCutoffFrequency(
+            static_cast<float>(m_audioParameters.airNoiseFrequencyCutoff), m_audioSampleRate);
+        m_filters[i].jitterFilter.setJitterScale(m_audioParameters.inputSampleNoise);
+    }
+
+    for (int i = 0; i < n; ++i) {
+        m_audioBuffer.write(renderAudio(i));
+    }
+
+    {
+        std::lock_guard<std::mutex> lk1(m_lock0);
+        m_processed = true;
+    }
+    m_cv0.notify_one();
+    return true;
 }
 
 double Synthesizer::getLatency() const {
@@ -297,7 +359,7 @@ int16_t Synthesizer::renderAudio(int inputSample) {
 
         const float noise = 2.0 * ((double)rand() / RAND_MAX) - 1.0;
         const float r =
-            m_filters->airNoiseLowPass.fast_f(noise);
+            m_filters[i].airNoiseLowPass.fast_f(noise);
         const float r_mixed =
             airNoise * r + (1 - airNoise);
 

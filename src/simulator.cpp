@@ -1,4 +1,5 @@
 #include "../include/simulator.h"
+#include <iostream>
 
 Simulator::Simulator() {
     m_engine = nullptr;
@@ -9,10 +10,19 @@ Simulator::Simulator() {
     m_physicsProcessingTime = 0;
 
     m_simulationSpeed = 1.0;
-    m_targetSynthesizerLatency = 0.1;
-    m_simulationFrequency = 10000;
-    m_steps = 0;
+    // Use um alvo mais conservador; 0.1 pode induzir jitter se o custo variar muito.
+    m_targetSynthesizerLatency = 1;
 
+    // 10000 é pesado demais para rodar em tempo real com render + Unity + gameplay.
+    // Deixe o plugin (ou script) sobrescrever, mas o default aqui não deve ser absurdo.
+    m_simulationFrequency = 3500;
+
+    m_audioSampleRate = 48000;
+
+    // Em áudio, estabilidade > "caçar" latência. Se quiser manter true, o bloco abaixo impede sub-step.
+    m_useAdaptiveSteps = true;
+
+    m_steps = 1;
     m_currentIteration = 0;
 
     m_filteredEngineSpeed = 0.0;
@@ -69,21 +79,29 @@ void Simulator::startFrame(double dt) {
 
     m_simulationStart = std::chrono::steady_clock::now();
     m_currentIteration = 0;
-    m_synthesizer.setInputSampleRate(m_simulationFrequency * m_simulationSpeed);
+
+    // IMPORTANTE: não ajuste input sample rate a cada frame aqui (pode ser caro/instável).
+    // O inputSampleRate já é definido em initializeSynthesizer() via getSimulationFrequency().
 
     const double timestep = getTimestep();
-    m_steps = (int)std::round((dt * m_simulationSpeed) / timestep);
 
-    const double targetLatency = getSynthesizerInputLatencyTarget();
-    if (m_synthesizer.getLatency() < targetLatency) {
-        m_steps = static_cast<int>((m_steps + 1) * 1.1);
-    }
-    else if (m_synthesizer.getLatency() > targetLatency) {
-        m_steps = static_cast<int>((m_steps - 1) * 0.9);
-        if (m_steps < 0) {
-            m_steps = 0;
+    // Base steps: sempre suficiente para cobrir dt (ceil evita under-step).
+    const int baseSteps = std::max(1, (int)std::ceil((dt * m_simulationSpeed) / timestep));
+    m_steps = baseSteps;
+
+    if (m_useAdaptiveSteps) {
+        const double targetLatency = getSynthesizerInputLatencyTarget();
+        const double lat = m_synthesizer.getLatency();
+
+        // Regra: só aumenta steps quando latência está baixa.
+        // NÃO reduz abaixo do baseSteps (reduzir é receita para starving / jitter).
+        if (lat < targetLatency) {
+            m_steps = std::max(baseSteps, (int)std::ceil(baseSteps * 1.10));
         }
     }
+
+    // Log simulation info
+    std::cout << "[Simulator] Frame dt: " << dt << ", baseSteps: " << baseSteps << ", final steps: " << m_steps << ", latency: " << m_synthesizer.getLatency() << std::endl;
 
     if (m_steps > 0) {
         for (int i = 0; i < m_engine->getIntakeCount(); ++i) {
@@ -176,6 +194,16 @@ void Simulator::endAudioRenderingThread() {
     m_synthesizer.endAudioRenderingThread();
 }
 
+void Simulator::setAudioSampleRate(int sampleRate) {
+    m_audioSampleRate = (sampleRate > 0) ? sampleRate : 44100;
+}
+
+void Simulator::reinitializeSynthesizer() {
+    if (m_engine == nullptr) return;
+    m_synthesizer.destroy();
+    initializeSynthesizer();
+}
+
 double Simulator::getSynthesizerInputLatencyTarget() const {
     return m_targetSynthesizerLatency;
 }
@@ -202,14 +230,48 @@ double Simulator::getAverageOutputSignal() const {
 }
 
 void Simulator::initializeSynthesizer() {
+    const int outputRate = (m_audioSampleRate > 0) ? m_audioSampleRate : 44100;
+    const int simRate = std::max(1, getSimulationFrequency());
+
+    // usa a latência alvo como base (segundos)
+    double targetLatency = getSynthesizerInputLatencyTarget();
+    if (targetLatency < 0.03) targetLatency = 0.03;
+    if (targetLatency > 0.50) targetLatency = 0.50;
+
+    auto nextPow2 = [](int v) {
+        if (v <= 2) return 2;
+        unsigned int x = (unsigned int)v - 1u;
+        x |= x >> 1;  x |= x >> 2;  x |= x >> 4;
+        x |= x >> 8;  x |= x >> 16;
+        return (int)(x + 1u);
+    };
+
+    auto clampi = [](int v, int lo, int hi) {
+        return (v < lo) ? lo : (v > hi) ? hi : v;
+    };
+
+    // buffers baseados na latência alvo
+    int inputBuf = (int)std::ceil((double)simRate * targetLatency);
+    int audioBuf = (int)std::ceil((double)outputRate * targetLatency);
+
+    inputBuf = nextPow2(inputBuf);
+    audioBuf = nextPow2(audioBuf);
+
+    // limites práticos (ajuste se precisar)
+    inputBuf = clampi(inputBuf, 256, 32768);
+    audioBuf = clampi(audioBuf, 512, 65536);
+
     Synthesizer::Parameters synthParams;
-    synthParams.audioBufferSize = 44100;
-    synthParams.audioSampleRate = 44100;
-    synthParams.inputBufferSize = 44100;
+    synthParams.audioBufferSize = audioBuf;
+    synthParams.audioSampleRate = (float)outputRate;
+
+    synthParams.inputBufferSize = inputBuf;
     synthParams.inputChannelCount = m_engine->getExhaustSystemCount();
-    synthParams.inputSampleRate = static_cast<float>(getSimulationFrequency());
+    synthParams.inputSampleRate = (float)simRate;
+
     m_synthesizer.initialize(synthParams);
 }
+
 
 void Simulator::simulateStep_() {
 }

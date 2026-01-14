@@ -77,6 +77,7 @@ class Synthesizer {
 
         void audioRenderingThread();
         void renderAudio();
+        bool renderAudioIfReady();
 
         double getLatency() const;
 

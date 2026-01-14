@@ -1,5 +1,22 @@
 #include "../include/compiler.h"
 
+#include <cstdlib>
+#include <string>
+#include <filesystem>
+#include <vector>
+
+namespace {
+    void AddSearchPath(piranha::Compiler *compiler, const std::filesystem::path &path) {
+        if (!std::filesystem::exists(path)) return;
+        std::string s = path.string();
+        for (char &c : s) {
+            if (c == '\\') c = '/';
+        }
+        if (!s.empty() && s.back() != '/') s.push_back('/');
+        compiler->addSearchPath(s.c_str());
+    }
+}
+
 es_script::Compiler::Output *es_script::Compiler::s_output = nullptr;
 
 es_script::Compiler::Compiler() {
@@ -25,6 +42,27 @@ void es_script::Compiler::initialize() {
     m_compiler->addSearchPath("../../es/");
     m_compiler->addSearchPath("../es/");
     m_compiler->addSearchPath("es/");
+
+    const char *root = std::getenv("ENGINE_SIM_ROOT");
+    if (root != nullptr && root[0] != '\0') {
+        std::string base(root);
+        for (char &c : base) {
+            if (c == '\\') c = '/';
+        }
+        if (!base.empty() && base.back() == '/') base.pop_back();
+        std::string esPath = base + "/es/";
+        std::string assetsPath = base + "/assets/";
+        m_compiler->addSearchPath(esPath.c_str());
+        m_compiler->addSearchPath(assetsPath.c_str());
+    }
+
+    const std::filesystem::path cwd = std::filesystem::current_path();
+    AddSearchPath(m_compiler, cwd / "Assets" / "Plugins" / "EngineSim" / "es");
+    AddSearchPath(m_compiler, cwd / "Assets" / "Plugins" / "EngineSim" / "assets");
+    AddSearchPath(m_compiler, cwd / "external" / "engine-sim" / "es");
+    AddSearchPath(m_compiler, cwd / "external" / "engine-sim" / "assets");
+    AddSearchPath(m_compiler, cwd / "EngineSim" / "es");
+    AddSearchPath(m_compiler, cwd / "EngineSim" / "assets");
 
     m_rules.initialize();
 }
